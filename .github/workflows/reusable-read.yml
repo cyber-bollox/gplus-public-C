@@ -1,0 +1,40 @@
+name: reusable-read
+on:
+  workflow_call:
+    inputs:
+      caller_repo:
+        required: false
+        type: string
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    cache-mode: read
+    steps:
+      - name: context
+        run: |
+          echo "GITHUB_REPOSITORY=$GITHUB_REPOSITORY"
+          echo "ACTIONS_CACHE_MODE=$ACTIONS_CACHE_MODE"
+      - name: restore A-scoped cache
+        id: restore
+        uses: actions/cache/restore@v4
+        with:
+          path: shared-cache
+          key: cross-repo-secret-canary
+          restore-keys: |
+            cross-repo-secret-
+      - name: report restore
+        run: |
+          echo "cache-hit=${{ steps.restore.outputs.cache-hit }}"
+          echo "cache-matched-key=${{ steps.restore.outputs.cache-matched-key }}"
+          cat shared-cache/marker.txt 2>/dev/null && echo "  CACHE_CONTENT_READ" || echo "(cache content NOT readable)"
+      - name: save
+        id: save
+        uses: actions/cache/save@v4
+        with:
+          path: shared-cache
+          key: wo-${{ github.repository }}-${{ github.run_id }}
+      - name: report save
+        run: |
+          echo "save-key=${{ steps.save.outputs.cache-primary-key }}"
+          echo "WO_PROBE_DONE"
